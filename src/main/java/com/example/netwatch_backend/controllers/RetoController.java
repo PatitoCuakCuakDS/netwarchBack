@@ -1,11 +1,16 @@
 package com.example.netwatch_backend.controllers;
 
+import com.example.netwatch_backend.entities.Intento;
 import com.example.netwatch_backend.entities.Reto;
+import com.example.netwatch_backend.entities.Usuario;
+import com.example.netwatch_backend.repositories.IntentoRepository;
+import com.example.netwatch_backend.repositories.UsuarioRepository;
 import com.example.netwatch_backend.services.RetoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +23,12 @@ public class RetoController {
 
     @Autowired
     private RetoService retoService;
+
+    @Autowired
+    private IntentoRepository intentoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     @GetMapping
     public ResponseEntity<List<Reto>> obtenerTodos() {
@@ -66,6 +77,24 @@ public class RetoController {
         String payload = body.get("payload");
         String solucion = reto.get().getSolucion();
         boolean valido = payload != null && solucion != null && payload.contains(solucion);
+
+        if (body.containsKey("usuarioId")) {
+            try {
+                int usuarioId = Integer.parseInt(body.get("usuarioId"));
+                Optional<Usuario> usuario = usuarioRepository.findById(usuarioId);
+                if (usuario.isPresent()) {
+                    Intento intento = new Intento();
+                    intento.setUsuario(usuario.get());
+                    intento.setReto(reto.get());
+                    intento.setSolucionUsuario(payload);
+                    intento.setValido(valido);
+                    intento.setFecha(LocalDate.now().toString());
+                    intentoRepository.save(intento);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
 
         Map<String, Object> response = new HashMap<>();
         response.put("valido", valido);
